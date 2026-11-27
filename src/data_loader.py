@@ -78,16 +78,20 @@ class TravelDataLoader:
         """Categorize document based on filename"""
         filename_lower = filename.lower()
 
-        if "air-india" in filename_lower or "ai-schedule" in filename_lower:
+        # Specific topics are checked BEFORE the general publisher rules
+        # ("air-india", "transportation"); otherwise every Air India file would be
+        # air_india_policies and every DOT file us_dot_regulations, and the
+        # booking / refund / privacy categories could never be assigned.
+        if "booking" in filename_lower:
+            return "booking_policies"
+        elif "privacy" in filename_lower:
+            return "privacy_policies"
+        elif "refunds for airline fare" in filename_lower or "ancillary" in filename_lower:
+            return "refund_policies"
+        elif "air-india" in filename_lower or "ai-schedule" in filename_lower:
             return "air_india_policies"
         elif "u.s. department" in filename_lower or "transportation" in filename_lower:
             return "us_dot_regulations"
-        elif "booking" in filename_lower or "policy" in filename_lower:
-            return "booking_policies"
-        elif "refund" in filename_lower:
-            return "refund_policies"
-        elif "privacy" in filename_lower:
-            return "privacy_policies"
         else:
             return "general"
 

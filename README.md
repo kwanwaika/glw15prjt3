@@ -14,7 +14,7 @@ An AI travel assistant for **WanderNest Travels** that answers customer question
     * **Azure AI Content Safety** (hate, self-harm, sexual, violence severity scoring)
     * PII detection (email, phone, SSN, credit card, passport, ZIP code, IP address) with GDPR-style blocking
     * Audit log of every check
-* **Ragas evaluation**: faithfulness, answer relevancy, context precision and context recall against a 15-question golden dataset, with pass/fail thresholds
+* **Ragas evaluation**: faithfulness, answer relevancy, context precision and context recall against a 15-question golden dataset, plus a custom **category accuracy** metric, with pass/fail thresholds
 * **Observability**: MLflow tracking for ingestion, search and response generation
 * **Containerised**: Dockerfile for running the app in a container
 
@@ -93,7 +93,7 @@ data/
 └── golden_dataset.json      (evaluation only, not indexed)
 ```
 
-Each document is automatically categorised from its file name (`air_india_policies`, `us_dot_regulations`, `booking_policies`, `refund_policies`, `privacy_policies`, `general`). The category is stored as metadata and shown with each source in the app.
+Each document is automatically categorised from its file name (`air_india_policies`, `us_dot_regulations`, `booking_policies`, `refund_policies`, `privacy_policies`, `general`). Specific topics (booking, privacy, fare refunds) are checked before the general publisher rules (Air India, U.S. DOT), so every category can be assigned. The category is stored as metadata and shown with each source in the app.
 
 ---
 
@@ -180,13 +180,15 @@ Each change was made only after reading the **per-question** results in `evaluat
 
 ### Outputs
 * `reports/evaluation_summary.json`: average score per metric and the number of test cases
-* `reports/evaluation_detailed.csv`: each question, answer, retrieved contexts, ground truth **and its four metric scores**
+* `reports/evaluation_detailed.csv`: each question, answer, retrieved contexts, ground truth, **its four metric scores**, and its expected vs retrieved category
+* `reports/category_breakdown.json`: category accuracy per document category (total, correct, accuracy)
 
 ### Metrics explained
 1. **Faithfulness**: are the answer's claims supported by the retrieved context (no hallucination)?
 2. **Answer relevancy**: does the answer address the question, without unnecessary content?
 3. **Context precision**: are the relevant chunks ranked at the top of the retrieved results?
 4. **Context recall**: does the retrieved context contain the facts needed for the reference answer?
+5. **Category accuracy** (custom metric): the share of questions whose top-ranked retrieved document belongs to the category expected in the golden dataset, using the same `_categorize_document()` logic as ingestion. It is reported, not used for pass/fail.
 
 Pass/fail: the run passes when **faithfulness ≥ 0.70 and answer relevancy ≥ 0.70** (the script exits with code 0 on pass, 1 otherwise).
 
@@ -201,7 +203,7 @@ Pass/fail: the run passes when **faithfulness ≥ 0.70 and answer relevancy ≥ 
   "category": "air_india_policies"
 }
 ```
-The evaluation uses `question` and `ground_truth`. If the file is missing, a 5-question sample dataset is created automatically.
+The evaluation uses `question` and `ground_truth` for the Ragas metrics, and `category` for category accuracy. If the file is missing, a 5-question sample dataset is created automatically.
 
 ---
 
@@ -254,7 +256,7 @@ During ingestion, the index-verification search is logged as a nested run inside
 
 ## 🐳 Docker & Azure Deployment
 
-The `Dockerfile` (Python 3.13) packages the Streamlit app. `.dockerignore` keeps `.env`, `venv*/`, `mlruns/` and `mlartifacts/` out of the image, so keys are never baked in; they are supplied at runtime instead.
+The `Dockerfile` (Python 3.13) packages the Streamlit app. `.dockerignore` keeps `.env`, `venv*`, `mlruns` and `mlartifacts` out of the image, so keys are never baked in; they are supplied at runtime instead. (Its folder rules are written **without trailing slashes**: `az acr build` does not match rules like `venv/`.)
 
 ### Build the image in Azure Container Registry (no local Docker needed)
 ```powershell

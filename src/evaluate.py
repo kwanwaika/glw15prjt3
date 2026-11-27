@@ -26,6 +26,7 @@ from ragas.run_config import RunConfig
 from datasets import Dataset
 
 from src.search_engine import TravelSearchEngine
+from src.data_loader import TravelDataLoader
 from src.config import Config
 
 # Setup logging
@@ -42,6 +43,10 @@ class TravelChatbotEvaluator:
         # Initialize search engine and golden dataset path
         self.engine = TravelSearchEngine()
         self.golden_dataset_path = Path("data") / "golden_dataset.json"
+        # Used for Category Accuracy: categorises retrieved documents with the
+        # same _categorize_document() logic used during ingestion
+        self.data_loader = TravelDataLoader()
+        self.retrieved_categories = []
 
     def load_golden_dataset(self) -> List[Dict]:
         """
@@ -120,6 +125,7 @@ class TravelChatbotEvaluator:
         """
         answers = []
         contexts = []
+        self.retrieved_categories = []  # category of the top-ranked document per question
 
         for question in questions:
             logger.info(f"Generating answer for: {question}")
@@ -136,13 +142,46 @@ class TravelChatbotEvaluator:
 
                 answers.append(answer)
                 contexts.append(context_texts)
+                self.retrieved_categories.append(self._doc_category(docs[0]) if docs else None)
 
             except Exception as e:
                 logger.error(f"Error generating answer for '{question}': {e}")
                 answers.append("Error generating answer.")
                 contexts.append([])
+                self.retrieved_categories.append(None)
 
         return answers, contexts
+
+    def _doc_category(self, doc) -> str:
+        """Category of a retrieved document, from its source filename."""
+        source = doc.metadata.get("source")
+        if source:
+            return self.data_loader._categorize_document(Path(source).name)
+        return doc.metadata.get("category")
+
+    def _category_accuracy(self, golden_data: List[Dict]):
+        """
+        Category Accuracy (custom metric): share of questions whose top-ranked
+        retrieved document is in the category expected by the golden dataset.
+        Returns (accuracy, breakdown_by_category), or (None, {}) if the golden
+        dataset has no categories.
+        """
+        breakdown = {}
+        for item, retrieved in zip(golden_data, self.retrieved_categories):
+            expected = item.get("category")
+            if not expected:
+                continue
+            entry = breakdown.setdefault(expected, {"total": 0, "correct": 0})
+            entry["total"] += 1
+            entry["correct"] += int(retrieved == expected)
+
+        total = sum(e["total"] for e in breakdown.values())
+        if not total:
+            return None, {}
+        for entry in breakdown.values():
+            entry["accuracy"] = round(entry["correct"] / entry["total"], 4)
+        accuracy = sum(e["correct"] for e in breakdown.values()) / total
+        return accuracy, breakdown
 
     def _get_ragas_models(self):
         """
@@ -253,6 +292,12 @@ class TravelChatbotEvaluator:
             logger.info(f"  Answer Relevancy:   {scores['answer_relevancy']:.4f}")
             logger.info(f"  Context Precision:  {scores['context_precision']:.4f}")
             logger.info(f"  Context Recall:     {scores['context_recall']:.4f}")
+
+            # Custom metric: do the retrieved documents come from the expected category?
+            category_accuracy, category_breakdown = self._category_accuracy(golden_data)
+            if category_accuracy is not None:
+                scores["category_accuracy"] = category_accuracy
+                logger.info(f"  Category Accuracy:  {category_accuracy:.4f}")
             logger.info("=" * 70)
 
             # Per-question scores (one row per test case), for the detailed CSV
@@ -262,7 +307,8 @@ class TravelChatbotEvaluator:
                 per_question = None
 
             # Save detailed results
-            self._save_results(scores, dataset_dict, per_question)
+            self._save_results(scores, dataset_dict, per_question,
+                               golden_data=golden_data, category_breakdown=category_breakdown)
 
             return scores
 
@@ -271,7 +317,8 @@ class TravelChatbotEvaluator:
             logger.error("Check your Azure OpenAI settings in .env (endpoint, key, deployments)")
             return None
 
-    def _save_results(self, results: dict, dataset_dict: dict, per_question=None):
+    def _save_results(self, results: dict, dataset_dict: dict, per_question=None,
+                      golden_data=None, category_breakdown=None):
         """
         Save evaluation results to file
 
@@ -288,6 +335,8 @@ class TravelChatbotEvaluator:
             "context_recall": float(results.get('context_recall', 0)),
             "total_test_cases": len(dataset_dict["question"])
         }
+        if "category_accuracy" in results:
+            summary["category_accuracy"] = float(results["category_accuracy"])
 
         summary_path = output_dir / "evaluation_summary.json"
         with open(summary_path, 'w') as f:
@@ -303,10 +352,26 @@ class TravelChatbotEvaluator:
             for metric in METRIC_NAMES:
                 if metric in per_question.columns:
                     detailed_df[metric] = per_question[metric].round(4).values
+
+        # Expected vs retrieved category per question (for Category Accuracy)
+        if golden_data and len(self.retrieved_categories) == len(detailed_df):
+            detailed_df["expected_category"] = [item.get("category") for item in golden_data]
+            detailed_df["retrieved_category"] = self.retrieved_categories
+            detailed_df["category_match"] = (
+                detailed_df["expected_category"] == detailed_df["retrieved_category"]
+            )
+
         detailed_path = output_dir / "evaluation_detailed.csv"
         detailed_df.to_csv(detailed_path, index=False)
 
         logger.info(f"✅ Detailed results saved to {detailed_path}")
+
+        # Save category breakdown
+        if category_breakdown:
+            breakdown_path = output_dir / "category_breakdown.json"
+            with open(breakdown_path, 'w') as f:
+                json.dump(category_breakdown, f, indent=2)
+            logger.info(f"✅ Category breakdown saved to {breakdown_path}")
 
     def run(self):
         """Run evaluation (sync wrapper)"""
@@ -334,11 +399,16 @@ def run_evaluation():
             results.get('answer_relevancy', 0) >= min_relevancy
         )
 
+        threshold_lines = (
+            f"  Faithfulness: {results.get('faithfulness', 0):.4f} (>= {min_faithfulness:.2f})\n"
+            f"  Answer Relevancy: {results.get('answer_relevancy', 0):.4f} (>= {min_relevancy:.2f})"
+        )
+
         if passed:
-            logger.info("\n✅ EVALUATION PASSED")
+            logger.info("\n✅ EVALUATION PASSED\n" + threshold_lines)
             return 0
         else:
-            logger.warning("\n⚠️  EVALUATION BELOW THRESHOLDS")
+            logger.warning("\n⚠️  EVALUATION BELOW THRESHOLDS\n" + threshold_lines)
             return 1
     else:
         logger.error("\n❌ EVALUATION FAILED")
