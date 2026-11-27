@@ -1,0 +1,20 @@
+# Local virtual environments (no trailing slashes: az acr build only matches these)
+venv
+venv*
+.venv
+
+# Secrets - pass these at runtime instead (App Service env vars / docker run --env-file)
+.env
+
+# Local run data and caches
+mlruns
+mlartifacts
+mlflow.db
+reports
+**/__pycache__
+**/*.pyc
+.pytest_cache
+
+# Editor / version control
+.vscode
+.git
