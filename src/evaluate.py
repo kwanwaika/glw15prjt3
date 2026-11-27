@@ -16,7 +16,9 @@ import pandas as pd
 from pathlib import Path
 from typing import List, Dict
 
-from ragas import evaluate
+# aevaluate (async) is used because run_ragas_evaluation() already runs inside an event loop.
+# Calling the sync evaluate() there makes Ragas nest event loops (nest_asyncio), which hangs on Python 3.14.
+from ragas import aevaluate
 from ragas.metrics import faithfulness, answer_relevancy, context_precision, context_recall
 from ragas.llms import LangchainLLMWrapper
 from ragas.embeddings import LangchainEmbeddingsWrapper
@@ -217,7 +219,7 @@ class TravelChatbotEvaluator:
         try:
             ragas_llm, ragas_embeddings = self._get_ragas_models()
 
-            results = evaluate(
+            results = await aevaluate(
                 hf_dataset,
                 metrics=[
                     faithfulness,
