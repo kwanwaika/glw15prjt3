@@ -1,4 +1,5 @@
-# Pinned versions: installed together and tested with this project (Python 3.13).
+# Pinned versions: tested on Python 3.13 (Docker image) and Python 3.14 (GitHub Codespaces).
+# mlflow 3.6.0 (not 3.5.0) because 3.5.0 caps pyarrow<22, which has no Python 3.14 wheels.
 # Install with:  pip install -r requirements.txt
 
 # LangChain / LLM
@@ -34,7 +35,7 @@ streamlit==1.67.0
 httpx==0.28.1
 
 # MLflow & monitoring
-mlflow==3.5.0
+mlflow==3.6.0
 azureml-mlflow==1.62.0.post7
 python-json-logger==4.2.0
 

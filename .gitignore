@@ -1,0 +1,54 @@
+# ---------------------------------------------------------------
+# Secrets - NEVER commit these (keys for Azure OpenAI, Search, etc.)
+# ---------------------------------------------------------------
+.env
+.env.*
+!.env.sample
+
+# ---------------------------------------------------------------
+# Python virtual environments (recreate with: pip install -r requirements.txt)
+# ---------------------------------------------------------------
+venv/
+venv*/
+.venv/
+env/
+
+# ---------------------------------------------------------------
+# Python caches and build files
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------
+# MLflow local tracking data (regenerated on every run)
+# ---------------------------------------------------------------
+mlruns/
+mlartifacts/
+
+# ---------------------------------------------------------------
+# Local vector store / logs
+# ---------------------------------------------------------------
+chroma_db/
+*.log
+logs/
+
+# ---------------------------------------------------------------
+# Editor and OS files
+# ---------------------------------------------------------------
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---------------------------------------------------------------
+# Kept on purpose (NOT ignored):
+#   data/         - travel PDFs + golden_dataset.json, needed for ingestion/evaluation
+#   reports/      - final Ragas evaluation results (evidence for the submission)
+#   .env.sample   - template showing which settings are needed (no real keys)
+# ---------------------------------------------------------------
