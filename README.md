@@ -149,12 +149,13 @@ The script runs every golden-dataset question through the full pipeline (governa
 
 | Metric | Score | Threshold |
 |---|---|---|
-| Faithfulness | **0.84** | ≥ 0.70 ✅ |
+| Faithfulness | **0.81** | ≥ 0.70 ✅ |
 | Answer relevancy | **0.82** | ≥ 0.70 ✅ |
-| Context precision | **0.88** | (reported) |
+| Context precision | **0.83** | (reported) |
 | Context recall | **0.93** | (reported) |
+| Category accuracy | **0.87** | (reported) |
 
-**Result: ✅ EVALUATION PASSED.** 14 of 15 answers are correct. The remaining question (voucher requirements for communicable disease) is a retrieval miss: the required sentence is never among the top 5 chunks, and the chatbot correctly states that the information is not in its knowledge base rather than guessing.
+**Result: ✅ EVALUATION PASSED** (run 6, Python 3.14). In the per-question review of run 5, 14 of 15 answers were correct. The remaining question (voucher requirements for communicable disease) is a retrieval miss: the required sentence is never among the top 5 chunks, and the chatbot correctly states that the information is not in its knowledge base rather than guessing.
 
 ### How the results were improved
 
@@ -167,6 +168,7 @@ Each change was made only after reading the **per-question** results in `evaluat
 | 3 | **Same configuration as run 2**, re-run (new search service, pinned packages) | 0.85 | 0.68 | 0.87 | 0.93 | 13/15 |
 | 4 | Prompt v2: combine information split across excerpts, answer in 1-3 sentences, no "supporting details" padding, no internal notes | 0.85 | 0.67 | 0.83 | 0.93 | 14/15 |
 | 5 | **Prompt v3 (final):** self-contained answers that name what is being answered + one worked format example | **0.84** | **0.82** | **0.88** | **0.93** | **14/15** |
+| 6 | **Same prompt as run 5**, re-run on Python 3.14 (GitHub Codespaces) with Ragas `aevaluate`; Category Accuracy added (0.87) | **0.81** | **0.82** | **0.83** | **0.93** | – |
 
 \* Run 1 context precision was only scored on some questions.
 
@@ -176,6 +178,7 @@ Each change was made only after reading the **per-question** results in `evaluat
 * **Single runs near a threshold are unreliable.** Runs 2 and 3 used the same prompt and code but scored 0.71 and 0.68 for answer relevancy. The whole difference came from one question where `gpt-5-mini` (which only supports temperature 1) randomly refused to answer although the retrieved text contained the answer. Excluding that question, run 3 actually scored slightly higher.
 * **Grounding vs. false refusals.** The strict "say so if the knowledge base doesn't contain the answer" rule reduced made-up content but caused that false refusal when an answer was split across two chunks. Prompt v2 fixed it by telling the model to combine excerpts (run 4).
 * **How Ragas scores relevancy.** Answer relevancy works by generating questions back from the answer and comparing them with the real question. Correct but terse answers that don't restate the topic score low: a correct list of 13 countries scored 0.40 and a correct "60 days" answer scored 0.49 in run 4. Prompt v3 asks for self-contained answers, and those two questions rose to 1.00 and 0.99 (run 5). Self-contained answers are also clearer for customers.
+* **Results are stable across environments.** Run 6 repeated run 5's configuration in a different environment (Python 3.14, new lab resources and a re-built index): answer relevancy and context recall were unchanged, and faithfulness and context precision moved by only a few points, within the normal run-to-run variation of `gpt-5-mini` at temperature 1.
 * **No test leakage.** The worked example in the prompt uses a fact (Emirates EK 507 cancellation) that does not appear anywhere in the golden dataset, so the model learns the answer format without seeing any test answers.
 
 ### Outputs
