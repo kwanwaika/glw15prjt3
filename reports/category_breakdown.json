@@ -1,0 +1,27 @@
+{
+  "air_india_policies": {
+    "total": 2,
+    "correct": 2,
+    "accuracy": 1.0
+  },
+  "booking_policies": {
+    "total": 4,
+    "correct": 4,
+    "accuracy": 1.0
+  },
+  "refund_policies": {
+    "total": 2,
+    "correct": 0,
+    "accuracy": 0.0
+  },
+  "us_dot_regulations": {
+    "total": 5,
+    "correct": 5,
+    "accuracy": 1.0
+  },
+  "privacy_policies": {
+    "total": 2,
+    "correct": 2,
+    "accuracy": 1.0
+  }
+}
