@@ -36,6 +36,7 @@ httpx==0.28.1
 
 # MLflow & monitoring
 mlflow==3.6.0
+sqlalchemy==2.0.58
 azureml-mlflow==1.62.0.post7
 python-json-logger==4.2.0
 
