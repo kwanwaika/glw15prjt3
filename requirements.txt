@@ -1,0 +1,48 @@
+# Pinned versions: installed together and tested with this project (Python 3.13).
+# Install with:  pip install -r requirements.txt
+
+# LangChain / LLM
+langchain==1.5.2
+langchain-core==1.8.4
+langchain-openai==1.8.5
+langchain-community==0.4.2
+langchain-text-splitters==1.2.0
+openai==3.3.0
+
+# Azure services
+azure-search-documents==12.1.0
+azure-ai-contentsafety==1.0.0
+azure-identity==1.27.0
+azure-storage-blob==12.27.1
+azure-monitor-opentelemetry==1.8.12
+azure-ai-evaluation==1.18.12
+
+# Document processing & data
+pypdf==7.1.1
+pandas==2.3.3
+scikit-learn==1.9.1
+Pillow==13.0.0
+tqdm==4.70.1
+
+# Evaluation (ragas 0.4+ is required: older versions are incompatible
+# with current langchain-community)
+ragas==0.4.4
+datasets==5.0.1
+
+# Web app
+streamlit==1.67.0
+httpx==0.28.1
+
+# MLflow & monitoring
+mlflow==3.5.0
+azureml-mlflow==1.62.0.post7
+python-json-logger==4.2.0
+
+# Testing
+pytest==9.2.0
+pytest-asyncio==1.5.0
+
+# Utilities
+python-dotenv==1.2.4
+kaggle==2.2.5
+chromadb==1.5.9
